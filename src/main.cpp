@@ -222,7 +222,7 @@ void SaveItemsNow() {
 
 // Reads items.txt; pictures whose files are gone are dropped, files of no item deleted.
 void LoadItems() {
-  g_items = core::LoadItems(ReadAll(g_dir + L"\\items.txt", 1ll << 31));
+  g_items = core::LoadItems(ReadAll(g_dir + L"\\items.txt", 1 << 30));
   const size_t before = g_items.size();
   g_items.erase(std::remove_if(g_items.begin(), g_items.end(),
                                [](const core::Item& it) {
@@ -463,6 +463,7 @@ void ShowPicker() {
     return;
   }
   g_prev = fg && fg != g_hwnd ? fg : nullptr;
+  if (IsIconic(g_hwnd)) ShowWindow(g_hwnd, SW_RESTORE);  // its size, not the minimized one
   if (!IsZoomed(g_hwnd)) {
     POINT pt;
     GetCursorPos(&pt);
@@ -477,7 +478,6 @@ void ShowPicker() {
     if (y + h > a.bottom) y = pt.y - h - 8;
     x = std::max<int>(a.left, std::min<int>(x, a.right - w));
     y = std::max<int>(a.top, std::min<int>(y, a.bottom - h));
-    if (IsIconic(g_hwnd)) ShowWindow(g_hwnd, SW_RESTORE);
     SetWindowPos(g_hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
   }
   g_picker = true;

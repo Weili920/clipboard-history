@@ -1,4 +1,4 @@
-# Draws res\app.ico: a rounded square in the app's colors with a white ring, as PNG images from 16 to 256 px.
+# Draws res\app.ico: a rounded square in the app's colors with a white clipboard, as PNG images from 16 to 256 px.
 # Rerun after changing the design, then rebuild.
 #   powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1
 # ASCII-only on purpose: PowerShell 5.1 reads a BOM-less .ps1 as the ANSI codepage.
@@ -32,10 +32,24 @@ foreach ($s in $sizes) {
     $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, $top, $bottom, ([single]60)
     $g.FillPath($fill, $path)
 
-    # A white ring: replace it with the app's own sign.
-    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single]($w * 0.11))
-    $k = $w * 0.24
-    $g.DrawEllipse($pen, $w * 0.5 - $k, $w * 0.5 - $k, 2 * $k, 2 * $k)
+    # A clipboard: a white board with its clip, two lines of text on it.
+    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single]([math]::Max(1.2, $w * 0.075)))
+    $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+    $bx = $w * 0.27; $by = $w * 0.25; $boardW = $w * 0.46; $boardH = $w * 0.55; $br = $w * 0.08
+    $board = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $board.AddArc($bx, $by, 2 * $br, 2 * $br, 180, 90)
+    $board.AddArc($bx + $boardW - 2 * $br, $by, 2 * $br, 2 * $br, 270, 90)
+    $board.AddArc($bx + $boardW - 2 * $br, $by + $boardH - 2 * $br, 2 * $br, 2 * $br, 0, 90)
+    $board.AddArc($bx, $by + $boardH - 2 * $br, 2 * $br, 2 * $br, 90, 90)
+    $board.CloseFigure()
+    $g.DrawPath($pen, $board)
+    $g.FillRectangle([System.Drawing.Brushes]::White, $w * 0.38, $w * 0.18, $w * 0.24, $w * 0.13)
+    if ($s -ge 24) {
+        $line = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single]($w * 0.06))
+        $line.StartCap = [System.Drawing.Drawing2D.LineCap]::Round; $line.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $g.DrawLine($line, $w * 0.37, $w * 0.48, $w * 0.63, $w * 0.48)
+        $g.DrawLine($line, $w * 0.37, $w * 0.62, $w * 0.55, $w * 0.62)
+    }
 
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream
