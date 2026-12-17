@@ -1,0 +1,56 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test, build and check EXE metadata
+        shell: pwsh
+        run: |
+          $name = ($env:GITHUB_REPOSITORY -split '/')[1]
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          & ./tools/verify.ps1 -Name $name -Tag $tag
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-files
+          path: |
+            out/${{ github.event.repository.name }}.exe
+            docs/RELEASE.md
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository_owner == 'Weili920'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: release-${{ github.repository }}-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Publish the tested binary once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name="${GITHUB_REPOSITORY#*/}"
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s "out/$name.exe" && test -s docs/RELEASE.md || exit 1
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+          test "$head" = "$GITHUB_SHA"
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag "out/$name.exe" --notes-file docs/RELEASE.md

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<title>Clipboard History</title>
+<style>
+  :root {
+    --bg: #0e1014;           /* = main.cpp kBg */
+    --card: #1b1e25;
+    --line: #2a2e36;
+    --ink: #e8ebf0;
+    --muted: #8a909b;
+    --accent: #2fa37a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); cursor: default;
+         -webkit-user-select: none; user-select: none;
+         font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
+  body.loading { visibility: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+  header h1 { margin: 0; font-size: 16px; font-weight: 650; }
+  main { flex: 1; display: grid; place-items: center; padding: 20px; }
+  .card { max-width: 460px; padding: 22px 24px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; }
+  .card h2 { margin: 0 0 6px; font-size: 20px; }
+  .card p { margin: 0; color: var(--muted); }
+  select { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: #15181d; cursor: pointer; }
+  select option { background: var(--card); }
+</style>
+</head>
+<body class="loading">
+<header>
+  <h1 data-t="appName"></h1>
+  <select id="lang" aria-label="Language">
+    <option value="auto" data-t="langAuto"></option>
+    <option value="en">English</option>
+    <option value="zh-TW">繁體中文</option>
+  </select>
+</header>
+<main>
+  <div class="card">
+    <h2 id="hello"></h2>
+    <p data-t="startHere"></p>
+  </div>
+</main>
+<script>
+'use strict';
+// ---------- core (pure: no DOM) ----------
+// tests/core.test.js runs this part (from the line above to the "page" line): keep it free of the
+// DOM and of chrome.webview. Don't change the two marker lines.
+const WORDS = {
+  en: { appName: 'Clipboard History', langAuto: 'Same as Windows', hello: 'Hello from {1}', startHere: 'Your app starts here: edit src/ui.html.' },
+  'zh-TW': { appName: '剪貼簿歷史', langAuto: '跟隨 Windows', hello: '{1}，你好', startHere: '從這裡開始：編輯 src/ui.html。' },
+};
+let lang = 'en';
+function setLanguage(l) { lang = Object.prototype.hasOwnProperty.call(WORDS, l) ? l : 'en'; }
+function tr(key, ...args) {
+  const s = WORDS[lang][key] !== undefined ? WORDS[lang][key] : WORDS.en[key];
+  if (s === undefined) return key;
+  return s.replace(/\{(\d)\}/g, (m, i) => (args[i - 1] === undefined ? m : String(args[i - 1])));
+}
+
+// ---------- page ----------
+const $ = id => document.getElementById(id);
+const host = window.chrome && window.chrome.webview;
+let B = null;  // the app's boot message
+
+function send(m) {
+  if (host) host.postMessage(m);
+  else if (m === 'ready') setTimeout(() => receive({ t: 'boot', lang: 'auto', ui: /^zh/i.test(navigator.language) ? 'zh-TW' : 'en', version: '0.0.0' }), 0);
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.title = tr('appName');
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tr(e.dataset.t); });
+  $('hello').textContent = tr('hello', tr('appName'));
+}
+
+function receive(m) {
+  if (m.t === 'boot') {
+    B = m;
+    setLanguage(m.ui);
+    $('lang').value = m.lang;
+    applyLanguage();
+    document.body.classList.remove('loading');
+  }
+}
+
+$('lang').onchange = () => send('lang:' + $('lang').value);
+document.addEventListener('keydown', e => { if (e.key === 'F5' || (e.ctrlKey && /^[rpfgu]$/i.test(e.key))) e.preventDefault(); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
+if (host) host.addEventListener('message', e => receive(e.data));
+send('ready');
+</script>
+</body>
+</html>
