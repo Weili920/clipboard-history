@@ -7,54 +7,247 @@
 <style>
   :root {
     --bg: #0e1014;           /* = main.cpp kBg */
-    --card: #1b1e25;
+    --card: #171a20;
+    --card2: #1e222a;
     --line: #2a2e36;
     --ink: #e8ebf0;
     --muted: #8a909b;
     --accent: #2fa37a;
+    --accent2: #46c795;
+    --warn: #e0a23a;
+    --danger: #e5585a;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); cursor: default;
-         -webkit-user-select: none; user-select: none;
-         font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
+  body { margin: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink);
+         cursor: default; -webkit-user-select: none; user-select: none;
+         font: 13.5px/1.45 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
   body.loading { visibility: hidden; }
-  button, input, select { font: inherit; color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
   [hidden] { display: none !important; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
-  header h1 { margin: 0; font-size: 16px; font-weight: 650; }
-  main { flex: 1; display: grid; place-items: center; padding: 20px; }
-  .card { max-width: 460px; padding: 22px 24px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; }
-  .card h2 { margin: 0 0 6px; font-size: 20px; }
-  .card p { margin: 0; color: var(--muted); }
-  select { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: #15181d; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  header { display: flex; gap: 6px; align-items: center; padding: 10px 10px 8px; }
+  .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 10px;
+            background: var(--card); border: 1px solid var(--line); }
+  .search:focus-within { border-color: var(--accent); }
+  .search svg { flex: none; color: var(--muted); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; -webkit-user-select: text; user-select: text; }
+  .search input::placeholder { color: var(--muted); }
+  .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  button.icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line);
+                background: var(--card); color: var(--muted); cursor: pointer; }
+  button.icon:hover { color: var(--ink); background: var(--card2); }
+  button.icon.paused { color: var(--warn); border-color: rgba(224,162,58,.5); }
+
+  .banner { margin: 0 10px 8px; padding: 6px 6px 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            border-radius: 9px; background: rgba(224,162,58,.1); border: 1px solid rgba(224,162,58,.35); color: #f0c27a; font-size: 12.5px; }
+  .banner button { flex: none; padding: 3px 10px; border-radius: 7px; border: 1px solid rgba(224,162,58,.5); background: transparent; color: var(--ink); cursor: pointer; }
+  .banner button:hover { background: rgba(224,162,58,.15); }
+
+  main { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
+  main::-webkit-scrollbar { width: 10px; }
+  main::-webkit-scrollbar-thumb { background: #2b3038; border-radius: 5px; border: 2px solid var(--bg); }
+  .label { margin: 8px 4px 5px; font-size: 11.5px; font-weight: 600; letter-spacing: .03em; color: var(--muted); }
+  .row { display: flex; gap: 6px; padding: 8px 6px 8px 11px; margin-bottom: 6px; border-radius: 10px; background: var(--card);
+         border: 1px solid transparent; cursor: pointer; }
+  .row:hover { background: var(--card2); }
+  .row.sel { border-color: var(--accent); background: #18231f; }
+  .body { flex: 1; min-width: 0; }
+  .txt { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .row.sel .txt { -webkit-line-clamp: 12; }
+  .thumb { display: block; max-width: 100%; max-height: 110px; border-radius: 6px;
+           background: repeating-conic-gradient(#2a2e36 0 25%, #20242b 0 50%) 0 0 / 14px 14px; }
+  .row.sel .thumb { max-height: 220px; }
+  .file { display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .file svg { flex: none; width: 14px; height: 14px; color: var(--muted); }
+  .file span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .more { color: var(--muted); font-size: 12px; }
+  .meta { margin-top: 3px; display: flex; gap: 4px 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .tag { padding: 0 6px; border-radius: 5px; background: #262b34; }
+  .acts { flex: none; display: flex; gap: 1px; align-items: flex-start; visibility: hidden; }
+  .row:hover .acts, .row.sel .acts { visibility: visible; }
+  .acts button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent;
+                 color: var(--muted); cursor: pointer; }
+  .acts button:hover { background: #2b3039; color: var(--ink); }
+  .acts button.del:hover { color: var(--danger); }
+  .acts button.on { color: var(--accent2); }
+  .pinmark { flex: none; color: var(--accent2); margin-top: 2px; }
+  .pinmark svg { width: 13px; height: 13px; }
+  .row:hover .pinmark, .row.sel .pinmark { display: none; }
+
+  .empty { flex: 1; display: grid; place-content: center; gap: 6px; text-align: center; padding: 20px 28px; color: var(--muted); }
+  .empty h2 { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--ink); }
+  .empty p { margin: 0; }
+  kbd { padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); font: 12px/1.5 inherit; color: var(--ink); }
+
+  footer { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  footer .keys { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  button.link { flex: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  button.link:hover:not(:disabled) { color: var(--danger); background: #2a1c1e; }
+  button.link:disabled { opacity: .4; cursor: default; }
+
+  .toast { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 7px 14px;
+           border-radius: 9px; background: #1f3a30; border: 1px solid rgba(47,163,122,.5); box-shadow: 0 6px 20px rgba(0,0,0,.5);
+           font-size: 12.5px; text-align: center; z-index: 9; }
+  .toast.bad { background: #3a1f22; border-color: rgba(229,88,90,.5); }
+
+  .overlay { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 12px; background: rgba(5,6,8,.62); }
+  .dialog { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 16px 18px; border-radius: 14px;
+            background: var(--card); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+  .dialog h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .dialog p { margin: 0 0 4px; color: var(--muted); }
+  .field { display: block; margin-bottom: 12px; }
+  .field > span { display: block; margin-bottom: 4px; font-size: 12.5px; color: var(--muted); }
+  select, input[type=number], textarea { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: #111318; }
+  select { cursor: pointer; }
   select option { background: var(--card); }
+  input[type=number] { width: 110px; -webkit-user-select: text; user-select: text; }
+  textarea { display: block; width: 100%; resize: vertical; -webkit-user-select: text; user-select: text;
+             font: 12.5px/1.45 "Cascadia Mono", Consolas, monospace; }
+  .hot { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .hot button { padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: #111318; color: var(--muted); cursor: pointer; }
+  .hot button.on { background: #1d3a2f; border-color: var(--accent); color: var(--ink); }
+  .hot .plus { color: var(--muted); padding: 0 2px; }
+  .check { display: flex; gap: 8px; align-items: center; margin: 2px 0; cursor: pointer; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .note { margin: 3px 0 10px; font-size: 12px; color: var(--muted); }
+  .check + .note { margin-left: 24px; }
+  .note.warn { color: var(--warn); }
+  .buttons { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
+  .buttons .right { display: flex; gap: 8px; margin-left: auto; }
+  .buttons button { padding: 6px 16px; border-radius: 9px; border: 1px solid var(--line); background: #232730; cursor: pointer; }
+  .buttons button:hover { background: #2a2f39; }
+  .buttons .primary { background: var(--accent); border-color: var(--accent); color: #04120c; font-weight: 600; }
+  .buttons .primary:hover { background: var(--accent2); }
+  .buttons .danger { background: var(--danger); border-color: var(--danger); color: #1a0505; font-weight: 600; }
 </style>
 </head>
 <body class="loading">
 <header>
-  <h1 data-t="appName"></h1>
-  <select id="lang" aria-label="Language">
-    <option value="auto" data-t="langAuto"></option>
-    <option value="en">English</option>
-    <option value="zh-TW">繁體中文</option>
-  </select>
+  <label class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" data-ph="search">
+  </label>
+  <button id="rec" class="icon"></button>
+  <button id="gear" class="icon" data-tip="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
-<main>
-  <div class="card">
-    <h2 id="hello"></h2>
-    <p data-t="startHere"></p>
+<div id="paused" class="banner" hidden><span data-t="pausedText"></span><button id="resume" data-t="resume"></button></div>
+<main id="list"></main>
+<div id="empty" class="empty" hidden><h2 id="emptyTitle"></h2><p id="emptyText"></p></div>
+<footer>
+  <span id="count"></span>
+  <span class="keys" data-t="keysHint"></span>
+  <button id="clear" class="link" data-t="clear"></button>
+</footer>
+<div id="toast" class="toast" hidden></div>
+
+<div id="settings" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle" data-t="settings"></h2>
+    <label class="field"><span data-t="language"></span>
+      <select id="lang">
+        <option value="auto" data-t="langAuto"></option>
+        <option value="en">English</option>
+        <option value="zh-TW">繁體中文</option>
+      </select>
+    </label>
+    <div class="field"><span data-t="shortcut"></span>
+      <div class="hot" id="hot">
+        <button data-mod="8">Win</button><button data-mod="2">Ctrl</button><button data-mod="1">Alt</button><button data-mod="4">Shift</button>
+        <span class="plus">+</span><select id="hotKey" aria-label="Key"></select>
+      </div>
+      <p id="hotNote" class="note"></p>
+    </div>
+    <label class="check"><input type="checkbox" id="autoPaste"><span data-t="autoPaste"></span></label>
+    <p class="note" data-t="autoPasteNote"></p>
+    <label class="check"><input type="checkbox" id="images"><span data-t="keepImages"></span></label>
+    <p class="note" data-t="keepImagesNote"></p>
+    <label class="field"><span data-t="maxItems"></span><input type="number" id="maxItems" min="10" max="5000" step="10"></label>
+    <label class="field"><span data-t="exclude"></span><textarea id="exclude" rows="4" spellcheck="false"></textarea></label>
+    <p class="note" data-t="excludeNote"></p>
+    <label class="check"><input type="checkbox" id="autostart"><span data-t="autostart"></span></label>
+    <p class="note" id="about"></p>
+    <div class="buttons">
+      <button id="quit" data-t="quit"></button>
+      <button id="done" class="primary" data-t="done"></button>
+    </div>
   </div>
-</main>
+</div>
+
+<div id="confirm" class="overlay" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle" data-t="clearTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="buttons"><div class="right">
+      <button id="no" data-t="cancel"></button>
+      <button id="yes" class="danger" data-t="clearYes"></button>
+    </div></div>
+  </div>
+</div>
 <script>
 'use strict';
 // ---------- core (pure: no DOM) ----------
 // tests/core.test.js runs this part (from the line above to the "page" line): keep it free of the
 // DOM and of chrome.webview. Don't change the two marker lines.
 const WORDS = {
-  en: { appName: 'Clipboard History', langAuto: 'Same as Windows', hello: 'Hello from {1}', startHere: 'Your app starts here: edit src/ui.html.' },
-  'zh-TW': { appName: '剪貼簿歷史', langAuto: '跟隨 Windows', hello: '{1}，你好', startHere: '從這裡開始：編輯 src/ui.html。' },
+  en: {
+    appName: 'Clipboard History', langAuto: 'Same as Windows', search: 'Search', settings: 'Settings',
+    pinned: 'Pinned', recent: 'Recent',
+    recPause: 'Pause recording', recResume: 'Resume recording',
+    pausedText: 'Recording is paused: new copies aren’t kept.', resume: 'Resume',
+    emptyTitle: 'Nothing copied yet', emptyText: 'Copy some text, a picture or files and they show up here. Press {1} in any app to open this list.',
+    noMatchTitle: 'No matches', noMatchText: 'Nothing in the history has “{1}”.',
+    keysHint: 'Enter paste · Shift+Enter plain text', clear: 'Clear',
+    clearTitle: 'Clear the history?', clearText: '{1} unpinned items will be deleted. Pinned items stay.', clearYes: 'Clear', cancel: 'Cancel',
+    count: '{1} items', count1: '1 item', countPinned: '{1} items · {2} pinned',
+    pin: 'Pin', unpin: 'Unpin', del: 'Delete', plain: 'Paste as plain text',
+    formatted: 'Formatted', chars: '{1} characters', chars1: '1 character', filesMore: '+ {1} more',
+    picture: 'Picture', files: 'Files', text: 'Text',
+    justNow: 'just now', minAgo: '{1} min ago', hourAgo: '{1} h ago', yesterday: 'yesterday', date: '{2}/{3}', dateYear: '{1}/{2}/{3}',
+    language: 'Language', shortcut: 'Shortcut to open the list',
+    hotInvalid: 'Use Win, Ctrl or Alt with the key (an F key works alone).', hotTaken: '{1} is taken by another app. Pick a different shortcut.',
+    autoPaste: 'Paste right away',
+    autoPasteNote: 'An item picked from the shortcut’s list is pasted into the app you were in. Off: it is only put on the clipboard.',
+    keepImages: 'Keep pictures', keepImagesNote: 'Pictures are saved as PNG files next to the history.',
+    maxItems: 'Items to keep (pinned ones aren’t counted)',
+    exclude: 'Don’t record copies from these apps',
+    excludeNote: 'One program a line, like KeePass.exe. Copies that password managers mark as private are never recorded.',
+    autostart: 'Start with Windows',
+    about: 'Version {1}. The history stays on this PC only, in %LOCALAPPDATA%\\ClipboardHistory.',
+    quit: 'Quit', done: 'Done',
+    copied: 'Copied to the clipboard', putFail: 'Couldn’t use the clipboard (another app has it open). Try again.',
+    hotkeyFail: 'That shortcut is taken by another app.', autostartFail: 'Couldn’t change starting with Windows.',
+  },
+  'zh-TW': {
+    appName: '剪貼簿歷史', langAuto: '跟隨 Windows', search: '搜尋', settings: '設定',
+    pinned: '已釘選', recent: '最近',
+    recPause: '暫停記錄', recResume: '繼續記錄',
+    pausedText: '已暫停記錄：新複製的內容不會保留。', resume: '繼續',
+    emptyTitle: '還沒有複製過東西', emptyText: '複製文字、圖片或檔案後就會出現在這裡。在任何程式按 {1} 都能叫出這份清單。',
+    noMatchTitle: '找不到', noMatchText: '歷史裡沒有「{1}」。',
+    keysHint: 'Enter 貼上 · Shift+Enter 貼成純文字', clear: '清除',
+    clearTitle: '要清除歷史嗎？', clearText: '會刪除 {1} 個未釘選的項目，釘選的會保留。', clearYes: '清除', cancel: '取消',
+    count: '{1} 個項目', count1: '1 個項目', countPinned: '{1} 個項目 · {2} 個釘選',
+    pin: '釘選', unpin: '取消釘選', del: '刪除', plain: '貼成純文字',
+    formatted: '含格式', chars: '{1} 字', chars1: '1 字', filesMore: '還有 {1} 個',
+    picture: '圖片', files: '檔案', text: '文字',
+    justNow: '剛剛', minAgo: '{1} 分鐘前', hourAgo: '{1} 小時前', yesterday: '昨天', date: '{2}/{3}', dateYear: '{1}/{2}/{3}',
+    language: '語言', shortcut: '叫出清單的快捷鍵',
+    hotInvalid: '請搭配 Win、Ctrl 或 Alt（F 鍵可以單獨用）。', hotTaken: '{1} 已被其他程式使用，請換一組。',
+    autoPaste: '選了就直接貼上',
+    autoPasteNote: '從快捷鍵叫出的清單選一項，會貼進原本所在的程式。關閉時只放到剪貼簿。',
+    keepImages: '保留圖片', keepImagesNote: '圖片會存成 PNG 檔，和歷史放在一起。',
+    maxItems: '保留幾項（釘選的不算）',
+    exclude: '不記錄這些程式複製的內容',
+    excludeNote: '一行一個程式，例如 KeePass.exe。密碼管理器標記為不記錄的內容一律不會記錄。',
+    autostart: '開機時啟動',
+    about: '版本 {1}。歷史只存在這台電腦的 %LOCALAPPDATA%\\ClipboardHistory。',
+    quit: '結束程式', done: '完成',
+    copied: '已複製到剪貼簿', putFail: '無法使用剪貼簿（其他程式正開著），請再試一次。',
+    hotkeyFail: '這組快捷鍵已被其他程式使用。', autostartFail: '無法變更開機啟動。',
+  },
 };
 let lang = 'en';
 function setLanguage(l) { lang = Object.prototype.hasOwnProperty.call(WORDS, l) ? l : 'en'; }
@@ -64,35 +257,434 @@ function tr(key, ...args) {
   return s.replace(/\{(\d)\}/g, (m, i) => (args[i - 1] === undefined ? m : String(args[i - 1])));
 }
 
+// The modifier bits of RegisterHotKey, as main.cpp keeps them.
+const MOD = { alt: 1, ctrl: 2, shift: 4, win: 8 };
+
+// The keys the settings offer for the shortcut: [vk, name].
+function keyChoices() {
+  const keys = [];
+  for (let c = 65; c <= 90; c++) keys.push([c, String.fromCharCode(c)]);
+  for (let c = 48; c <= 57; c++) keys.push([c, String.fromCharCode(c)]);
+  for (let f = 1; f <= 12; f++) keys.push([0x6F + f, 'F' + f]);
+  keys.push([0x20, 'Space'], [0xC0, '`'], [0x2D, 'Insert']);
+  return keys;
+}
+
+// The same names as core.h's KeyName and HotkeyName.
+function keyName(vk) {
+  if ((vk >= 65 && vk <= 90) || (vk >= 48 && vk <= 57)) return String.fromCharCode(vk);
+  if (vk >= 0x70 && vk <= 0x87) return 'F' + (vk - 0x6F);
+  if (vk >= 0x60 && vk <= 0x69) return 'Num ' + (vk - 0x60);
+  const named = { 0x08: 'Backspace', 0x09: 'Tab', 0x0D: 'Enter', 0x13: 'Pause', 0x1B: 'Esc', 0x20: 'Space', 0x21: 'Page Up',
+    0x22: 'Page Down', 0x23: 'End', 0x24: 'Home', 0x25: 'Left', 0x26: 'Up', 0x27: 'Right', 0x28: 'Down', 0x2C: 'Print Screen',
+    0x2D: 'Insert', 0x2E: 'Delete', 0xBA: ';', 0xBB: '=', 0xBC: ',', 0xBD: '-', 0xBE: '.', 0xBF: '/', 0xC0: '`', 0xDB: '[',
+    0xDC: '\\', 0xDD: ']', 0xDE: "'" };
+  if (named[vk]) return named[vk];
+  return 'Key 0x' + vk.toString(16).toUpperCase().padStart(2, '0');
+}
+
+function hotkeyName(mods, vk) {
+  let s = '';
+  if (mods & MOD.win) s += 'Win+';
+  if (mods & MOD.ctrl) s += 'Ctrl+';
+  if (mods & MOD.alt) s += 'Alt+';
+  if (mods & MOD.shift) s += 'Shift+';
+  return s + keyName(vk);
+}
+
+// As core.h's ValidHotkey: Win, Ctrl or Alt with the key, or an F key with anything.
+function validHotkey(mods, vk) {
+  if (!(mods >= 0 && mods <= 15) || !(vk >= 8 && vk <= 0xFE)) return false;
+  if ((vk >= 0x10 && vk <= 0x12) || vk === 0x5B || vk === 0x5C || (vk >= 0xA0 && vk <= 0xA5)) return false;
+  return (mods & (MOD.ctrl | MOD.alt | MOD.win)) !== 0 || (vk >= 0x70 && vk <= 0x87);
+}
+
+// "5 min ago", "yesterday", "3/14" (this year) or "2025/3/14", local time.
+function ago(t, now) {
+  const s = Math.max(0, (now - t) / 1000);
+  if (s < 60) return tr('justNow');
+  if (s < 3600) return tr('minAgo', Math.floor(s / 60));
+  const d = new Date(t), n = new Date(now);
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  if (day(d) === day(n)) return tr('hourAgo', Math.floor(s / 3600));
+  if (Math.round((day(n) - day(d)) / 86400000) === 1) return tr('yesterday');
+  if (d.getFullYear() === n.getFullYear()) return tr('date', d.getFullYear(), d.getMonth() + 1, d.getDate());
+  return tr('dateYear', d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+const KIND_WORDS = { t: 'text', i: 'picture', f: 'files' };
+
+// What a search looks through: the text (or paths), the app, and the kind in both languages.
+function haystack(it) {
+  const kind = KIND_WORDS[it.k] || '';
+  return [it.x || '', it.a || '', WORDS.en[kind] || '', WORDS['zh-TW'][kind] || ''].join('\n').toLowerCase();
+}
+
+// Every word of the search is somewhere in the item (case ignored).
+function matches(it, q) {
+  const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const h = haystack(it);
+  return words.every(w => h.includes(w));
+}
+
+// The items a search shows, pinned first, each part newest first (the order they come in).
+function arrange(items, q) {
+  const found = items.filter(it => matches(it, q));
+  return { pinned: found.filter(it => it.p), recent: found.filter(it => !it.p) };
+}
+
+// The id `delta` rows from `id` in `list` (kept inside it); the first row when `id` isn't there.
+function moveSel(list, id, delta) {
+  if (!list.length) return null;
+  const i = list.findIndex(it => it.id === id);
+  if (i < 0) return list[0].id;
+  return list[Math.max(0, Math.min(list.length - 1, i + delta))].id;
+}
+
+// Text as the list shows it: no blank lines at the start, no space at the end, at most `max` characters.
+function previewText(x, max) {
+  let s = String(x || '').replace(/\r\n?/g, '\n').replace(/^(?:[ \t]*\n)+/, '').replace(/\s+$/, '');
+  if (s.length > max) s = s.slice(0, max) + '…';
+  return s;
+}
+
+// The paths of a files item as names and folders.
+function fileList(x) {
+  return String(x || '').split('\n').filter(Boolean).map(p => {
+    const i = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'));
+    const tail = i >= 0 && i < p.length - 1;
+    return { name: tail ? p.slice(i + 1) : p, dir: tail && i > 0 ? p.slice(0, i) : '' };
+  });
+}
+
+function appLabel(a) { return String(a || '').replace(/\.exe$/i, ''); }
+
+function countText(total, pinned) {
+  if (pinned) return tr('countPinned', total.toLocaleString('en-US'), pinned.toLocaleString('en-US'));
+  return total === 1 ? tr('count1') : tr('count', total.toLocaleString('en-US'));
+}
+
+// The textarea's lines as the setting: names joined by "|" (main.cpp cleans them up).
+function excludeSetting(text) {
+  return String(text || '').split(/[\r\n|,]+/).map(s => s.trim()).filter(Boolean).join('|');
+}
+function excludeLines(setting) { return String(setting || '').split('|').filter(Boolean).join('\n'); }
+
+function clampItems(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && String(v).trim() !== '' ? Math.max(10, Math.min(5000, n)) : 200;
+}
+
+// What the settings dialog sends: core::ApplyPrefs reads these lines.
+function prefsText(p) {
+  return `maxItems=${clampItems(p.maxItems)}\nautoPaste=${p.autoPaste ? 1 : 0}\nimages=${p.images ? 1 : 0}\nexclude=${excludeSetting(p.exclude)}`;
+}
+
 // ---------- page ----------
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
+const IMG = 'https://img.clipboard-history.example/';  // = main.cpp kImgHost
 let B = null;  // the app's boot message
+const S = { items: [], record: true, lastPut: '' };
+let sel = null, visible = [], picker = false, hot = { mods: 0, vk: 0 };
+const rows = new Map();  // id -> { key, el }: rows are kept, so pictures don't load again
+
+const ICON = {
+  pin: '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+  plain: '<svg viewBox="0 0 24 24"><path d="M6 6h12M12 6v12M9 18h6"/></svg>',
+  file: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',
+};
 
 function send(m) {
   if (host) host.postMessage(m);
-  else if (m === 'ready') setTimeout(() => receive({ t: 'boot', lang: 'auto', ui: /^zh/i.test(navigator.language) ? 'zh-TW' : 'en', version: '0.0.0' }), 0);
+  else fakeHost(m);
 }
+
+// Without main.cpp (a plain browser, headless screenshots): an empty app.
+function fakeHost(m) {
+  if (m === 'ready') setTimeout(() => {
+    receive({ t: 'boot', lang: 'auto', ui: /^zh/i.test(navigator.language) ? 'zh-TW' : 'en', version: '0.0.0', autostart: false,
+      hotMods: 9, hotVk: 86, hotOk: true, maxItems: 200, autoPaste: true, images: true, exclude: 'KeePass.exe|KeePassXC.exe', test: true });
+    receive({ t: 'state', record: true, lastPut: '', items: [] });
+  }, 0);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function applyLanguage() {
   document.documentElement.lang = lang;
   document.title = tr('appName');
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tr(e.dataset.t); });
-  $('hello').textContent = tr('hello', tr('appName'));
+  document.querySelectorAll('[data-ph]').forEach(e => { e.placeholder = tr(e.dataset.ph); });
+  document.querySelectorAll('[data-tip]').forEach(e => { e.title = tr(e.dataset.tip); e.setAttribute('aria-label', tr(e.dataset.tip)); });
+  rows.clear();
 }
 
+function rowHtml(it) {
+  let body = '';
+  if (it.k === 'i') {
+    body = `<img class="thumb" alt="" src="${IMG}${it.id}.t.png">`;
+  } else if (it.k === 'f') {
+    const files = fileList(it.x);
+    body = files.slice(0, 3).map(f => `<div class="file" title="${esc(f.dir)}">${ICON.file}<span>${esc(f.name)}</span></div>`).join('');
+    if (files.length > 3) body += `<div class="more">${esc(tr('filesMore', files.length - 3))}</div>`;
+  } else {
+    body = `<div class="txt">${esc(previewText(it.x, 1500))}</div>`;
+  }
+  const meta = [];
+  if (it.a) meta.push(`<span>${esc(appLabel(it.a))}</span>`);
+  meta.push('<span class="when"></span>');
+  if (it.k === 't') meta.push(`<span>${esc(it.n === 1 ? tr('chars1') : tr('chars', it.n.toLocaleString('en-US')))}</span>`);
+  if (it.k === 'i') meta.push(`<span>${it.w} × ${it.h}</span>`);
+  if (it.k === 'f') meta.push(`<span>${esc(tr('files'))} · ${fileList(it.x).length}</span>`);
+  if (it.r) meta.push(`<span class="tag">${esc(tr('formatted'))}</span>`);
+  const plain = (it.k === 't' && it.r) || it.k === 'f'
+    ? `<button data-act="plain" title="${esc(tr('plain'))}" aria-label="${esc(tr('plain'))}">${ICON.plain}</button>` : '';
+  const pin = it.p ? tr('unpin') : tr('pin');
+  return `<div class="body">${body}<div class="meta">${meta.join('')}</div></div>` +
+    (it.p ? `<span class="pinmark">${ICON.pin}</span>` : '') +
+    `<div class="acts">${plain}<button data-act="pin" class="${it.p ? 'on' : ''}" title="${esc(pin)}" aria-label="${esc(pin)}">${ICON.pin}</button>` +
+    `<button data-act="delete" class="del" title="${esc(tr('del'))}" aria-label="${esc(tr('del'))}">${ICON.del}</button></div>`;
+}
+
+function rowFor(it) {
+  const key = JSON.stringify([it.k, it.p, it.a, it.x, it.n, it.r, it.w, it.h]);
+  let r = rows.get(it.id);
+  if (!r || r.key !== key) {
+    const el = document.createElement('div');
+    el.className = 'row';
+    el.dataset.id = it.id;
+    el.innerHTML = rowHtml(it);
+    r = { key, el };
+    rows.set(it.id, r);
+  }
+  return r.el;
+}
+
+function label(text) {
+  const el = document.createElement('div');
+  el.className = 'label';
+  el.textContent = text;
+  return el;
+}
+
+function render() {
+  const q = $('q').value;
+  const { pinned, recent } = arrange(S.items, q);
+  visible = pinned.concat(recent);
+  if (!visible.some(it => it.id === sel)) sel = visible.length ? visible[0].id : null;
+  const list = $('list'), now = Date.now(), parts = [];
+  if (pinned.length) parts.push(label(tr('pinned')), ...pinned.map(rowFor));
+  if (recent.length) {
+    if (pinned.length) parts.push(label(tr('recent')));
+    parts.push(...recent.map(rowFor));
+  }
+  list.replaceChildren(...parts);
+  for (const it of visible) {
+    const el = rows.get(it.id).el;
+    el.classList.toggle('sel', it.id === sel);
+    el.querySelector('.when').textContent = ago(it.t, now);
+  }
+  for (const id of rows.keys()) if (!S.items.some(it => it.id === id)) rows.delete(id);
+  const none = !visible.length;
+  $('list').hidden = none;
+  $('empty').hidden = !none;
+  if (none) {
+    $('emptyTitle').textContent = S.items.length ? tr('noMatchTitle') : tr('emptyTitle');
+    $('emptyText').textContent = S.items.length ? tr('noMatchText', q.trim()) : tr('emptyText', B ? hotkeyName(B.hotMods, B.hotVk) : '');
+  }
+  const pins = S.items.filter(it => it.p).length;
+  $('count').textContent = countText(S.items.length, pins);
+  $('clear').disabled = S.items.length === pins;
+  $('paused').hidden = S.record;
+  const rec = $('rec');
+  rec.innerHTML = S.record ? ICON.pause : ICON.play;
+  rec.classList.toggle('paused', !S.record);
+  rec.title = tr(S.record ? 'recPause' : 'recResume');
+  rec.setAttribute('aria-label', rec.title);
+}
+
+function select(id, scroll) {
+  sel = id;
+  for (const it of visible) rows.get(it.id).el.classList.toggle('sel', it.id === sel);
+  if (scroll && sel !== null) rows.get(sel).el.scrollIntoView({ block: 'nearest' });
+}
+
+let toastTimer = 0;
+function toast(key) {
+  const t = $('toast');
+  t.textContent = tr(key);
+  t.classList.toggle('bad', /Fail$/.test(key));
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2400);
+}
+
+// ---------- settings ----------
+function fillSettings() {
+  $('lang').value = B.lang;
+  $('autoPaste').checked = B.autoPaste;
+  $('images').checked = B.images;
+  $('maxItems').value = B.maxItems;
+  $('exclude').value = excludeLines(B.exclude);
+  $('autostart').checked = B.autostart;
+  $('autostart').disabled = B.test;
+  $('about').textContent = tr('about', B.version);
+  hot = { mods: B.hotMods, vk: B.hotVk };
+  const keySel = $('hotKey');
+  const keys = keyChoices();
+  if (!keys.some(k => k[0] === hot.vk)) keys.push([hot.vk, keyName(hot.vk)]);
+  keySel.innerHTML = keys.map(([vk, name]) => `<option value="${vk}">${esc(name)}</option>`).join('');
+  keySel.value = String(hot.vk);
+  showHot(B.hotOk ? '' : tr('hotTaken', hotkeyName(B.hotMods, B.hotVk)));
+}
+
+function showHot(note) {
+  document.querySelectorAll('#hot [data-mod]').forEach(b => b.classList.toggle('on', (hot.mods & Number(b.dataset.mod)) !== 0));
+  $('hotNote').textContent = note;
+  $('hotNote').classList.toggle('warn', !!note);
+  $('hotNote').hidden = !note;
+}
+
+function changeHot() {
+  if (!validHotkey(hot.mods, hot.vk)) { showHot(tr('hotInvalid')); return; }
+  showHot('');
+  if (hot.mods !== B.hotMods || hot.vk !== B.hotVk) send(`hotkey:${hot.mods},${hot.vk}`);
+}
+
+function sendPrefs() {
+  send('prefs:' + prefsText({ maxItems: $('maxItems').value, autoPaste: $('autoPaste').checked, images: $('images').checked, exclude: $('exclude').value }));
+}
+
+function openSettings() {
+  send('stay');
+  fillSettings();
+  $('settings').hidden = false;
+  $('done').focus();
+}
+
+function closeDialogs() {
+  if (!$('settings').hidden) {
+    $('maxItems').value = clampItems($('maxItems').value);
+    $('settings').hidden = true;
+  }
+  $('confirm').hidden = true;
+  $('q').focus();
+}
+
+const dialogOpen = () => !$('settings').hidden || !$('confirm').hidden;
+
+// ---------- messages from main.cpp ----------
 function receive(m) {
   if (m.t === 'boot') {
+    const first = !B;
     B = m;
-    setLanguage(m.ui);
-    $('lang').value = m.lang;
-    applyLanguage();
+    if (first || lang !== m.ui) { setLanguage(m.ui); applyLanguage(); }
+    if (!$('settings').hidden) fillSettings();
+    render();
     document.body.classList.remove('loading');
+  } else if (m.t === 'state') {
+    S.items = m.items;
+    S.record = m.record;
+    S.lastPut = m.lastPut;
+    render();
+  } else if (m.t === 'focus') {
+    picker = m.picker;
+    if (picker) {
+      closeDialogs();
+      $('q').value = '';
+      sel = null;
+      render();
+      $('list').scrollTop = 0;
+    } else {
+      render();
+    }
+    $('q').focus();
+  } else if (m.t === 'toast') {
+    toast(m.key);
   }
 }
 
+// ---------- events ----------
+$('q').addEventListener('input', () => { sel = null; render(); $('list').scrollTop = 0; });
+$('rec').onclick = () => send('record:' + (S.record ? 0 : 1));
+$('resume').onclick = () => send('record:1');
+$('gear').onclick = openSettings;
+$('clear').onclick = () => {
+  const n = S.items.filter(it => !it.p).length;
+  if (!n) return;
+  send('stay');
+  $('confirmText').textContent = tr('clearText', n.toLocaleString('en-US'));
+  $('confirm').hidden = false;
+  $('no').focus();
+};
+$('yes').onclick = () => { send('clear'); closeDialogs(); };
+$('no').onclick = closeDialogs;
+$('done').onclick = closeDialogs;
+$('quit').onclick = () => send('quit');
+for (const id of ['settings', 'confirm']) $(id).addEventListener('mousedown', e => { if (e.target === $(id)) closeDialogs(); });
 $('lang').onchange = () => send('lang:' + $('lang').value);
-document.addEventListener('keydown', e => { if (e.key === 'F5' || (e.ctrlKey && /^[rpfgu]$/i.test(e.key))) e.preventDefault(); });
+$('autoPaste').onchange = sendPrefs;
+$('images').onchange = sendPrefs;
+$('maxItems').onchange = () => { $('maxItems').value = clampItems($('maxItems').value); sendPrefs(); };
+$('exclude').onchange = sendPrefs;
+$('autostart').onchange = () => send('autostart:' + ($('autostart').checked ? 1 : 0));
+document.querySelectorAll('#hot [data-mod]').forEach(b => {
+  b.onclick = () => { hot.mods ^= Number(b.dataset.mod); changeHot(); };
+});
+$('hotKey').onchange = () => { hot.vk = Number($('hotKey').value); changeHot(); };
+
+$('list').addEventListener('click', e => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  const id = Number(row.dataset.id), act = e.target.closest('[data-act]');
+  if (!act) { select(id); send('paste:' + id); return; }
+  const verb = act.dataset.act;
+  if (verb === 'plain') send('plain:' + id);
+  if (verb === 'pin') send('pin:' + id);
+  if (verb === 'delete') send('delete:' + id);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'F5' || (e.ctrlKey && /^[rfgu]$/i.test(e.key))) e.preventDefault();
+  if (dialogOpen()) {
+    if (e.key === 'Escape') { e.preventDefault(); closeDialogs(); }
+    return;
+  }
+  const q = $('q');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
+    const step = e.key.startsWith('Page') ? 5 : 1;
+    select(moveSel(visible, sel, /Down$/.test(e.key) ? step : -step), true);
+    e.preventDefault();
+  } else if (e.key === 'Enter' && !e.ctrlKey && !e.altKey) {
+    if (sel !== null && document.activeElement && !/^(BUTTON|SELECT)$/.test(document.activeElement.tagName)) {
+      send((e.shiftKey ? 'plain:' : 'paste:') + sel);
+      e.preventDefault();
+    }
+  } else if (e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+    const it = visible[Number(e.key) - 1];
+    if (it) send('paste:' + it.id);
+    e.preventDefault();
+  } else if (e.ctrlKey && !e.altKey && (e.key === 'p' || e.key === 'P')) {
+    if (sel !== null) send('pin:' + sel);
+    e.preventDefault();
+  } else if (e.ctrlKey && !e.altKey && (e.key === 'd' || e.key === 'D')) {
+    if (sel !== null) send('delete:' + (sel));
+    e.preventDefault();
+  } else if (e.key === 'Escape') {
+    if (q.value) { q.value = ''; sel = null; render(); } else send('hide');
+    e.preventDefault();
+  } else if (e.ctrlKey && (e.key === 'p' || e.key === 'P')) {
+    e.preventDefault();
+  } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement !== q) {
+    q.focus();  // typing anywhere searches
+  }
+});
+setInterval(() => { if (!document.body.classList.contains('loading') && !document.hidden) render(); }, 30000);
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => e.preventDefault());
 if (host) host.addEventListener('message', e => receive(e.data));
