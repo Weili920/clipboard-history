@@ -1,5 +1,6 @@
 # Build out\clipboard-history.exe with MSVC.   Run: powershell -ExecutionPolicy Bypass -File build.ps1
-# Run the tests of src\core.h instead:   powershell -ExecutionPolicy Bypass -File build.ps1 -Test
+# Run the tests of src\core.h and src\clip.h instead:   powershell -ExecutionPolicy Bypass -File build.ps1 -Test
+# (the clipboard test runs in a window station of its own: the user's clipboard is never touched)
 # Needs Visual Studio (Build Tools is enough) with the "Desktop development with C++" workload.
 # The WebView2 SDK is fetched from nuget.org on first build into third_party\ (not committed).
 #
@@ -20,8 +21,10 @@ $env:PATH = "$(Split-Path $vswhere);$env:PATH"   # vcvars calls vswhere by bare 
 New-Item -ItemType Directory -Force -Path out | Out-Null
 
 if ($Test) {
-    $cmd = "cl /nologo /utf-8 /std:c++20 /EHsc /permissive- /W3 /Isrc tests\core_test.cpp /Fo:out\ /Fe:out\core_test.exe"
-    cmd /c "`"$vcvars`" >nul && $cmd && out\core_test.exe"
+    $t = "cl /nologo /utf-8 /std:c++20 /EHsc /permissive- /W3 /DUNICODE /D_UNICODE /Isrc"
+    $cmd = "$t tests\core_test.cpp /Fo:out\ /Fe:out\core_test.exe && out\core_test.exe && " +
+           "$t tests\clip_test.cpp /Fo:out\ /Fe:out\clip_test.exe /link user32.lib ole32.lib shell32.lib windowscodecs.lib && out\clip_test.exe"
+    cmd /c "`"$vcvars`" >nul && $cmd"
     if ($LASTEXITCODE -ne 0) { Write-Host "Tests failed ($LASTEXITCODE)"; exit 1 }
     exit 0
 }
@@ -47,7 +50,7 @@ $inc = "$wv2\build\native\include"
 $loader = "$wv2\build\native\x64\WebView2LoaderStatic.lib"
 # /O1 + /GL + /OPT:REF,ICF for size; /MT so users need no VC++ redistributable.
 $cflags = "/nologo /utf-8 /std:c++20 /EHsc /permissive- /W3 /O1 /GL /Gy /MT /DUNICODE /D_UNICODE"
-$libs = "user32.lib gdi32.lib ole32.lib shell32.lib advapi32.lib dwmapi.lib"
+$libs = "user32.lib gdi32.lib ole32.lib shell32.lib shlwapi.lib advapi32.lib dwmapi.lib windowscodecs.lib"
 # res\app.rc embeds src\ui.html, so a page change needs a rebuild too.
 $cmd = "rc /nologo /fo out\app.res res\app.rc && " +
        "cl $cflags /I`"$inc`" src\main.cpp out\app.res /Fo:out\ /Fe:out\clipboard-history.exe " +
