@@ -96,6 +96,9 @@ stays on the PC.
 - The page gets the thumbnails from `https://img.clipboard-history.example/<id>.t.png`, served by
   the app from `images\` with `Cache-Control: no-store` (a deleted item leaves no copy in the
   WebView2 cache). Other names get 404.
+- A new item's id is above every id given out since the app started: a deleted item's id isn't used
+  again while the page is open, where an `<img>` would show the image it already loaded from that
+  address (the deleted picture).
 
 ### For tests
 - `--data <folder>`: everything in that folder; the shortcut isn't registered, the Run key isn't

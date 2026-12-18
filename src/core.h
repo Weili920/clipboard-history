@@ -387,8 +387,11 @@ inline bool SameContent(const Item& a, const Item& b) {
   return a.text == b.text;
 }
 
-inline long long NextId(const std::vector<Item>& list) {
-  long long id = 0;
+// The id for a new item: above every item's and above `last`, the newest id given out since the
+// app started. A deleted item's id isn't used again while the page is open: the page would show
+// the deleted picture for the new one, as "<id>.t.png" is an image it has loaded already.
+inline long long NextId(const std::vector<Item>& list, long long last = 0) {
+  long long id = last;
   for (const Item& it : list) id = std::max(id, it.id);
   return id + 1;
 }

@@ -193,6 +193,15 @@ int main() {
     CHECK(RemoveItem(list, 2) && !RemoveItem(list, 2));
   }
   {
+    // a deleted item's id isn't given out again while the app runs: the page would show the
+    // deleted picture for the new one ("<id>.t.png" is an image it has loaded already)
+    std::vector<Item> list{Text(2, "b", 20), Text(1, "a", 10)};
+    CHECK(NextId(list, 0) == 3 && NextId(list, 2) == 3);
+    CHECK(RemoveItem(list, 2) && NextId(list, 2) == 3);
+    CHECK(ClearUnpinned(list).size() == 1 && NextId(list, 2) == 3 && NextId(list, 7) == 8);
+    CHECK(NextId({}, 0) == 1);
+  }
+  {
     // trimming: the oldest unpinned go first; pins never
     std::vector<Item> list;
     for (int i = 1; i <= 6; i++) AddItem(list, Text(i, std::string(1, (char)('a' + i)), i, i == 1 || i == 4));

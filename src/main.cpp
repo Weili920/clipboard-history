@@ -98,6 +98,7 @@ bool g_picker = false;   // shown by the shortcut: hides when it loses focus, pi
 HWND g_prev = nullptr;   // the window in front when the shortcut was pressed
 HWND g_pasteTo = nullptr;
 int g_pasteWait = 0, g_captureTries = 0;
+long long g_lastId = 0;             // the newest item id given out since start (see core::NextId)
 DWORD g_ownSeq = 0, g_lastSeq = 0;  // clipboard sequence numbers: our own last put, the last one read
 std::string g_lastPut;              // --no-capture: what would have been put ("<id>" or "<id> plain")
 
@@ -351,10 +352,11 @@ void Notify(const std::wstring& title, const std::wstring& text) {
 void Record(clip::Capture c) {
   core::Item it = std::move(c.item);
   it.time = NowMs();
-  it.id = core::NextId(g_items);
+  it.id = core::NextId(g_items, g_lastId);
   const long long id = it.id;
-  const bool picture = it.kind == 'i';
-  if (core::AddItem(g_items, std::move(it)) && picture) {
+  const bool picture = it.kind == 'i', added = core::AddItem(g_items, std::move(it));
+  if (added) g_lastId = id;
+  if (added && picture) {
     const std::string png = clip::EncodePng(c.image), thumb = clip::EncodePng(core::Shrink(c.image, kThumbW, kThumbH));
     CreateDirectoryW(g_dir.c_str(), nullptr);
     CreateDirectoryW((g_dir + L"\\images").c_str(), nullptr);
