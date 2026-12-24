@@ -354,15 +354,28 @@ static void Wipe(const std::wstring& dir) {
 
 // clip_test --app <clipboard-history.exe>: the app itself, recording in the test's window station
 // (its data in out\app-test, deleted after), while a feeder copies text, a secret, a picture, files
-// and the first text again. Then items.txt and the picture files are checked.
+// and the first text again. Then items.txt and the picture files are checked. An item from before is
+// in items.txt, which another program holds open for a moment as the app starts: it must stay.
 static int AppTest(const wchar_t* app) {
   Station st;
   if (!st.Make()) return 0;
   const std::wstring exe = Here(), dir = Folder(exe) + L"app-test", log = Folder(exe) + L"clip_feed.log";
   Wipe(dir);
   DeleteFileW(log.c_str());
+  core::Item before;
+  before.id = 1;
+  before.time = 1;
+  before.text = "from before";
+  const std::string saved = core::SaveItems({before});
+  CreateDirectoryW(dir.c_str(), nullptr);
+  HANDLE held = CreateFileW((dir + L"\\items.txt").c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+  DWORD put = 0;
+  CHECK(held != INVALID_HANDLE_VALUE && WriteFile(held, saved.data(), (DWORD)saved.size(), &put, nullptr) && put == saved.size());
   PROCESS_INFORMATION appPi{}, feedPi{};
-  if (!st.Start(app, L"\"" + std::wstring(app) + L"\" --data \"" + dir + L"\" --tray", appPi)) return 1;
+  const bool started = st.Start(app, L"\"" + std::wstring(app) + L"\" --data \"" + dir + L"\" --tray", appPi);
+  Sleep(1000);
+  CloseHandle(held);
+  if (!started) return 1;
   Sleep(2500);  // listening by then
   if (!st.Start(exe, L"\"" + exe + L"\" --feed \"" + log + L"\" \"" + st.name + L"\"", feedPi)) return 1;
   const int fed = Collect(feedPi, log, 60000);
@@ -372,8 +385,9 @@ static int AppTest(const wchar_t* app) {
 
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
   const std::vector<core::Item> items = core::LoadItems(ReadFile(dir + L"\\items.txt"));
-  CHECK(items.size() == 3);
-  if (items.size() == 3) {
+  CHECK(items.size() == 4);
+  if (items.size() == 4) {
+    CHECK(items[3].id == 1 && items[3].text == "from before");
     CHECK(items[0].kind == 't' && items[0].text == "first copy" && items[0].html.empty() && items[0].app == "clip_test.exe");
     CHECK(items[1].kind == 'f' && items[1].text == "C:\\x.txt");
     CHECK(items[2].kind == 'i' && items[2].w == 3 && items[2].h == 2 && items[2].file > 0);

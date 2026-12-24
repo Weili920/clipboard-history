@@ -184,6 +184,10 @@ test('counts and labels', () => {
   assert.equal(countText(1, 0), '1 item');
   assert.equal(countText(1200, 0), '1,200 items');
   assert.equal(countText(12, 3), '12 items · 3 pinned');
+  assert.equal(countText(1, 1), '1 item · 1 pinned');
+  const clearText = get('clearText');
+  assert.equal(clearText(1), '1 unpinned item will be deleted. Pinned items stay.');
+  assert.equal(clearText(1200), '1,200 unpinned items will be deleted. Pinned items stay.');
   assert.equal(appLabel('Chrome.EXE'), 'Chrome');
   assert.equal(appLabel(''), '');
 });

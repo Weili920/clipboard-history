@@ -92,6 +92,7 @@ stays on the PC.
   `id kind time pinned w h sum file appBytes textBytes htmlBytes rtfBytes` (kind `t`, `i` or `f`;
   time in ms since 1970; sum a picture's hash in hex; file the bytes of its PNG files) followed by
   those bytes and a new line. Reading stops at the first record that isn't whole.
+- A file that another program holds open is tried again for up to 3 s.
 - At start, pictures whose files are gone are dropped and files of no item are deleted.
 - The page gets the thumbnails from `https://img.clipboard-history.example/<id>.t.png`, served by
   the app from `images\` with `Cache-Control: no-store` (a deleted item leaves no copy in the

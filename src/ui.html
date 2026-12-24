@@ -200,8 +200,8 @@ const WORDS = {
     emptyTitle: 'Nothing copied yet', emptyText: 'Copy some text, a picture or files and they show up here. Press {1} in any app to open this list.',
     noMatchTitle: 'No matches', noMatchText: 'Nothing in the history has “{1}”.',
     keysHint: 'Enter paste · Shift+Enter plain text', clear: 'Clear',
-    clearTitle: 'Clear the history?', clearText: '{1} unpinned items will be deleted. Pinned items stay.', clearYes: 'Clear', cancel: 'Cancel',
-    count: '{1} items', count1: '1 item', countPinned: '{1} items · {2} pinned',
+    clearTitle: 'Clear the history?', clearText: '{1} unpinned items will be deleted. Pinned items stay.', clearText1: '1 unpinned item will be deleted. Pinned items stay.', clearYes: 'Clear', cancel: 'Cancel',
+    count: '{1} items', count1: '1 item', countPinned: '{1} items · {2} pinned', countPinned1: '1 item · 1 pinned',
     pin: 'Pin', unpin: 'Unpin', del: 'Delete', plain: 'Paste as plain text',
     formatted: 'Formatted', chars: '{1} characters', chars1: '1 character', filesMore: '+ {1} more',
     picture: 'Picture', files: 'Files', text: 'Text',
@@ -228,8 +228,8 @@ const WORDS = {
     emptyTitle: '還沒有複製過東西', emptyText: '複製文字、圖片或檔案後就會出現在這裡。在任何程式按 {1} 都能叫出這份清單。',
     noMatchTitle: '找不到', noMatchText: '歷史裡沒有「{1}」。',
     keysHint: 'Enter 貼上 · Shift+Enter 貼成純文字', clear: '清除',
-    clearTitle: '要清除歷史嗎？', clearText: '會刪除 {1} 個未釘選的項目，釘選的會保留。', clearYes: '清除', cancel: '取消',
-    count: '{1} 個項目', count1: '1 個項目', countPinned: '{1} 個項目 · {2} 個釘選',
+    clearTitle: '要清除歷史嗎？', clearText: '會刪除 {1} 個未釘選的項目，釘選的會保留。', clearText1: '會刪除 1 個未釘選的項目，釘選的會保留。', clearYes: '清除', cancel: '取消',
+    count: '{1} 個項目', count1: '1 個項目', countPinned: '{1} 個項目 · {2} 個釘選', countPinned1: '1 個項目 · 1 個釘選',
     pin: '釘選', unpin: '取消釘選', del: '刪除', plain: '貼成純文字',
     formatted: '含格式', chars: '{1} 字', chars1: '1 字', filesMore: '還有 {1} 個',
     picture: '圖片', files: '檔案', text: '文字',
@@ -360,7 +360,10 @@ function fileList(x) {
 
 function appLabel(a) { return String(a || '').replace(/\.exe$/i, ''); }
 
+function clearText(n) { return n === 1 ? tr('clearText1') : tr('clearText', n.toLocaleString('en-US')); }
+
 function countText(total, pinned) {
+  if (total === 1 && pinned) return tr('countPinned1');
   if (pinned) return tr('countPinned', total.toLocaleString('en-US'), pinned.toLocaleString('en-US'));
   return total === 1 ? tr('count1') : tr('count', total.toLocaleString('en-US'));
 }
@@ -618,7 +621,7 @@ $('clear').onclick = () => {
   const n = S.items.filter(it => !it.p).length;
   if (!n) return;
   send('stay');
-  $('confirmText').textContent = tr('clearText', n.toLocaleString('en-US'));
+  $('confirmText').textContent = clearText(n);
   $('confirm').hidden = false;
   $('no').focus();
 };

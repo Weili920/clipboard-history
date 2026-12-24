@@ -166,8 +166,16 @@ std::wstring DataDir() {
   return dir;
 }
 
+// A whole file; empty when it isn't there or can't be read. One that another program (a backup, a
+// virus scanner) holds open is tried again for 3 s: an items.txt taken as empty loses the history.
 std::string ReadAll(const std::wstring& path, long long max = 1 << 24) {
-  HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+  HANDLE f = INVALID_HANDLE_VALUE;
+  for (int i = 0; i < 30; i++) {
+    f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0,
+                    nullptr);
+    if (f != INVALID_HANDLE_VALUE || GetLastError() != ERROR_SHARING_VIOLATION) break;
+    Sleep(100);
+  }
   if (f == INVALID_HANDLE_VALUE) return {};
   std::string s;
   LARGE_INTEGER size;
